@@ -1,0 +1,50 @@
+import streamlit as st
+from PIL import Image
+from io import BytesIO
+import zipfile
+
+st.title("Compresseur d'images")
+
+quality = st.slider("Qualité", 1, 100, 70)
+
+uploaded_files = st.file_uploader(
+    "Choisissez vos images",
+    type=["jpg", "jpeg", "png", "webp"],
+    accept_multiple_files=True
+)
+
+if uploaded_files:
+
+    zip_buffer = BytesIO()
+
+    with zipfile.ZipFile(zip_buffer, "w") as zip_file:
+
+        for uploaded_file in uploaded_files:
+
+            img = Image.open(uploaded_file)
+
+            if img.mode in ("RGBA", "P"):
+                img = img.convert("RGB")
+
+            output = BytesIO()
+
+            img.save(
+                output,
+                format="JPEG",
+                optimize=True,
+                quality=quality
+            )
+
+            zip_file.writestr(
+                f"{uploaded_file.name}.jpg",
+                output.getvalue()
+            )
+
+    st.success("Compression terminée")
+
+    st.download_button(
+        "Télécharger les images compressées",
+        zip_buffer.getvalue(),
+        file_name="images_compressees.zip",
+        mime="application/zip"
+    )
